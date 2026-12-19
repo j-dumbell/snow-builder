@@ -2,7 +2,7 @@ name: 'test-build'
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
     branches:
       - '**'
@@ -17,13 +17,9 @@ jobs:
     container: node:26.15.1
     steps:
       - name: checkout
-        uses: actions/checkout@v3
-      - name: create .env file
-        run: |
-          echo "ACCOUNT=$ACCOUNT" >> .env
-          echo "PAT=$PAT" >> .env
+        uses: actions/checkout@v7
       - name: 'cache Node modules'
-        uses: actions/cache@v3.0.11
+        uses: actions/cache@v6
         with:
           path: '**/node_modules/'
           key: v1-node-${{ hashFiles('**/yarn.lock') }}
@@ -32,8 +28,8 @@ jobs:
             v1-node-
       - name: 'install dependencies'
         run: yarn install --frozen-lockfile --non-interactive
-      - name: eslint
-        run: 'yarn eslint'
+      - name: lint
+        run: yarn lint
       - name: prettier
         run: yarn prettier:check
       - name: test
