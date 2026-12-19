@@ -2,7 +2,7 @@ import { JoinConfig, QueryConfig } from './query-config';
 import { format } from 'sql-formatter';
 import { match, P } from 'ts-pattern';
 import { SFType, ValidFirstCharAlias } from './util-types';
-import { Aliased, Expr } from './builders/from-builder';
+import { Aliased, Expr } from './expr';
 
 export const sfTypeToSql = (sfType: SFType): string =>
   match(sfType)

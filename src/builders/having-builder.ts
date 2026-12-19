@@ -3,7 +3,7 @@ import { LimitBuilder } from './limit-builder';
 import { Executable } from './executable';
 import { Connection } from 'snowflake-sdk';
 import { orderByFns, OrderByFns } from '../sf-functions';
-import { Ordered } from './from-builder';
+import { Ordered } from '../expr';
 import { OrderByBuilder } from './order-by-builder';
 import { Table } from '../util-types';
 

@@ -1,16 +1,26 @@
-import { Connection, createConnection } from 'snowflake-sdk';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { configure, Connection, createConnection } from 'snowflake-sdk';
 import { currencies, dbConfig } from '../test/fixtures';
 import { Db } from './db';
 import { seed } from '../test/seed';
 import { getEnvOrThrow } from './utils';
 import { destroy } from './sf-promise';
-import * as dotenv from 'dotenv';
+import { loadEnv } from '../test/env';
 import { execute, findOne } from './sf-promise';
 import { TInsert, TRef } from './util-types';
-import { dbName, roleName, schemaName, whName } from '../test/config';
+import { dbName, schemaName, whName } from '../test/config';
 
-dotenv.config();
-jest.setTimeout(20 * 1000);
+loadEnv();
+configure({ logLevel: 'ERROR' });
+vi.setConfig({ testTimeout: 20 * 1000 });
 
 describe('SF IT', () => {
   let db: Db<typeof dbConfig>;
@@ -19,9 +29,8 @@ describe('SF IT', () => {
   beforeAll(async () => {
     conn = createConnection({
       account: getEnvOrThrow('ACCOUNT'),
-      username: getEnvOrThrow('IT_USERNAME'),
-      password: getEnvOrThrow('IT_PASSWORD'),
-      role: roleName,
+      authenticator: 'PROGRAMMATIC_ACCESS_TOKEN',
+      token: getEnvOrThrow('PAT'),
       warehouse: whName,
       database: dbName,
       schema: schemaName,
@@ -145,29 +154,25 @@ describe('SF IT', () => {
     });
 
     describe('streamRows', () => {
-      it('should stream all rows', (done) => {
+      it('should stream all rows', async () => {
         const stream = db
           .selectFrom('order_items', 'oi')
           .select(['oi.sku', 'oi.line_total'])
           .orderBy((f) => [f.s('oi.sku').asc()])
           .streamRows();
 
-        const actual: any[] = [];
+        const actual: unknown[] = [];
         const expected = [
           { LINE_TOTAL: 2, SKU: 'batteries' },
           { LINE_TOTAL: 19.5, SKU: 'microwave' },
           { LINE_TOTAL: 3.16, SKU: 'paper' },
         ];
 
-        stream.on('data', (chunk) => actual.push(chunk));
-        stream.on('end', () => {
-          try {
-            expect(actual).toEqual(expected);
-            done();
-          } catch (error) {
-            done(error);
-          }
-        });
+        for await (const chunk of stream) {
+          actual.push(chunk);
+        }
+
+        expect(actual).toEqual(expected);
       });
     });
   });
@@ -269,14 +274,6 @@ const tableExists = async (conn: Connection, tRef: TRef): Promise<boolean> => {
   const existsSql = `SELECT * FROM ${dbName}.information_schema.tables where table_schema = '${tRef.schema}' and table_name = '${tRef.table}'`;
   const result = await findOne(conn, existsSql);
   return result !== undefined;
-};
-
-const assertTableExists = async (
-  conn: Connection,
-  tRef: TRef,
-): Promise<void> => {
-  const exists = await tableExists(conn, tRef);
-  expect(exists).toEqual(true);
 };
 
 const assertTableNotExists = async (

@@ -1,30 +1,38 @@
+import { MockInstance, afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  configure,
   Connection,
   createConnection,
   SnowflakeError,
-  Statement,
+  RowStatement,
   Binds,
 } from 'snowflake-sdk';
 import { connect, execute, findOne, destroy } from './sf-promise';
 
+configure({ logLevel: 'ERROR' });
+
 describe('sf-promise', () => {
   const conn: Connection = createConnection({
-    account: '',
+    account: 'test-account',
     username: '',
     password: '',
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('connect', () => {
     it('should reject with error when error passed to callback', async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(conn, 'connect')
         .mockImplementation(
-          (fn: (err: SnowflakeError | undefined, conn: Connection) => void) =>
-            fn(new Error('failed to connect'), conn),
+          (
+            fn?: (err: SnowflakeError | undefined, conn: Connection) => void,
+          ) => {
+            fn?.(new Error('failed to connect'), conn);
+            return conn;
+          },
         );
 
       await expect(connect(conn)).rejects.toThrow('failed to connect');
@@ -32,11 +40,15 @@ describe('sf-promise', () => {
     });
 
     it('should resolve when no error passed to callback', async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(conn, 'connect')
         .mockImplementation(
-          (fn: (err: SnowflakeError | undefined, conn: Connection) => void) =>
-            fn(undefined, conn),
+          (
+            fn?: (err: SnowflakeError | undefined, conn: Connection) => void,
+          ) => {
+            fn?.(undefined, conn);
+            return conn;
+          },
         );
 
       await expect(connect(conn)).resolves;
@@ -46,7 +58,7 @@ describe('sf-promise', () => {
 
   describe('execute', () => {
     it('should reject with error when error passed to callback', async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(conn, 'execute')
         .mockImplementation(
           (props: {
@@ -59,18 +71,17 @@ describe('sf-promise', () => {
             complete?:
               | ((
                   err: SnowflakeError | undefined,
-                  stmt: Statement,
-                  rows: any[] | undefined,
+                  stmt: RowStatement,
+                  rows: unknown[] | undefined,
                 ) => void)
               | undefined;
           }) => {
-            props.complete &&
-              props.complete(
-                new Error('sql error'),
-                {} as Statement,
-                undefined,
-              );
-            return {} as Statement;
+            props.complete?.(
+              new Error('sql error'),
+              {} as RowStatement,
+              undefined,
+            );
+            return {} as RowStatement;
           },
         );
 
@@ -106,7 +117,7 @@ describe('sf-promise', () => {
 
   describe('destroy', () => {
     it('should reject when error passed to the callback', async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(conn, 'destroy')
         .mockImplementation(
           (cb: (err: SnowflakeError | undefined, conn: Connection) => void) => {
@@ -120,7 +131,7 @@ describe('sf-promise', () => {
     });
 
     it('should resolve when no error passed to the callback', async () => {
-      const spy = jest
+      const spy = vi
         .spyOn(conn, 'destroy')
         .mockImplementation(
           (cb: (err: SnowflakeError | undefined, conn: Connection) => void) => {
@@ -138,8 +149,8 @@ describe('sf-promise', () => {
 const mockExecuteReturnRows = (
   conn: Connection,
   rows: unknown[] | undefined,
-): jest.SpyInstance =>
-  jest
+): MockInstance =>
+  vi
     .spyOn(conn, 'execute')
     .mockImplementation(
       (props: {
@@ -152,12 +163,12 @@ const mockExecuteReturnRows = (
         complete?:
           | ((
               err: SnowflakeError | undefined,
-              stmt: Statement,
-              rows: any[] | undefined,
+              stmt: RowStatement,
+              rows: unknown[] | undefined,
             ) => void)
           | undefined;
       }) => {
-        props.complete && props.complete(undefined, {} as Statement, rows);
-        return {} as Statement;
+        props.complete?.(undefined, {} as RowStatement, rows);
+        return {} as RowStatement;
       },
     );

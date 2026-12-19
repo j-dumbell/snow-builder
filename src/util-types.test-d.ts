@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import {
   InferColumnName,
   InferColumnType,
@@ -17,8 +18,7 @@ import {
   SetNullableKeysToOptional,
 } from './util-types';
 import { Equal, Expect } from '../test/utils';
-import { Aliased } from './builders/from-builder';
-import { number } from 'ts-pattern/dist/patterns';
+import { Aliased } from './expr';
 
 const symbol = Symbol();
 
@@ -109,10 +109,7 @@ describe('util-types', () => {
     it('Selectable', () => {
       type Actual = Selectable<TestType2>;
       type Expected =
-        | 'foo'
-        | 'bar'
-        | 'opt'
-        | Aliased<SFType, ValidFirstCharAlias>;
+        'foo' | 'bar' | 'opt' | Aliased<SFType, ValidFirstCharAlias>;
       type Assertion = Expect<Equal<Actual, Expected>>;
     });
   });
@@ -226,14 +223,17 @@ describe('util-types', () => {
   });
 
   describe('SetNullableKeysToOptional', () => {
-    type Actual = SetNullableKeysToOptional<TestType1>;
-    const a: Actual = {
-      b: '',
-      c: 1,
-      e: true,
-      g: new Date(),
-      0: 1,
-      [symbol]: '',
-    };
+    it('allows nullable keys to be omitted', () => {
+      type Actual = SetNullableKeysToOptional<TestType1>;
+      const a: Actual = {
+        b: '',
+        c: 1,
+        e: true,
+        g: new Date(),
+        0: 1,
+        [symbol]: '',
+      };
+      expect(a).toBeDefined();
+    });
   });
 });

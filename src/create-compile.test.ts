@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { createCompile } from './create-compile';
 import { sqlFormat } from './select-compile';
 import { TConfig } from './util-types';

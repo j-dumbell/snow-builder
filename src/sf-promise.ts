@@ -1,4 +1,9 @@
-import { Connection, SnowflakeError, Statement } from 'snowflake-sdk';
+import {
+  Connection,
+  FileAndStageBindStatement,
+  RowStatement,
+  SnowflakeError,
+} from 'snowflake-sdk';
 import { Readable } from 'stream';
 
 export const connect = (conn: Connection): Promise<void> =>
@@ -15,7 +20,7 @@ export const execute = <T = unknown>(
   new Promise((resolve, reject) => {
     const complete = (
       err: SnowflakeError | undefined,
-      stmt: Statement,
+      stmt: RowStatement | FileAndStageBindStatement,
       rows: unknown[] | undefined,
     ) => (err ? reject(err) : resolve(rows as T[] | undefined));
 

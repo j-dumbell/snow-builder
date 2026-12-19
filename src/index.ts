@@ -1,5 +1,6 @@
 export { Executable, InferRType } from './builders/executable';
-export { FromBuilder, Aliased, Ordered, Expr } from './builders/from-builder';
+export { FromBuilder } from './builders/from-builder';
+export { Aliased, Ordered, Expr } from './expr';
 export { GroupByBuilder } from './builders/group-by-builder';
 export { HavingBuilder } from './builders/having-builder';
 export { LimitBuilder } from './builders/limit-builder';

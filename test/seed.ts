@@ -1,8 +1,8 @@
-import { Connection, createConnection } from 'snowflake-sdk';
+import { configure, Connection, createConnection } from 'snowflake-sdk';
 import { Db } from '../src/db';
 import { connect, execute } from '../src/sf-promise';
 import { getEnvOrThrow } from '../src/utils';
-import { dbName, roleName, schemaName, userName, whName } from './config';
+import { dbName, schemaName, whName } from './config';
 import {
   dbConfig,
   orderItemsRecords,
@@ -10,14 +10,6 @@ import {
   usersRecords,
 } from './fixtures';
 
-const dbSchemaRef = `${dbName}.${schemaName}`;
-
-const createUser = (username: string, password: string) => `
-CREATE OR REPLACE USER ${userName}
-  LOGIN_NAME = ${username}
-  PASSWORD = '${password}';
-`;
-const createRole = `CREATE OR REPLACE ROLE ${roleName};`;
 const createWH = `
 CREATE OR REPLACE WAREHOUSE ${whName} WITH
   WAREHOUSE_SIZE = XSMALL
@@ -27,33 +19,17 @@ CREATE OR REPLACE WAREHOUSE ${whName} WITH
 const createDb = `CREATE OR REPLACE DATABASE ${dbName};`;
 const createSchema = `CREATE OR REPLACE SCHEMA ${dbName}.${schemaName};`;
 
-const grantWH = `GRANT USAGE ON WAREHOUSE ${whName} TO ROLE ${roleName};`;
-const grantDb = `GRANT USAGE ON DATABASE ${dbName} TO ROLE ${roleName};`;
-const grantSchema = `GRANT ALL PRIVILEGES ON SCHEMA ${dbSchemaRef} TO ROLE ${roleName};`;
-const grantTables = `GRANT SELECT,INSERT,DELETE ON FUTURE TABLES IN SCHEMA ${dbSchemaRef} TO ROLE ${roleName};`;
-const grantRole = `GRANT ROLE ${roleName} TO USER ${userName}`;
-
 export const bootstrap = async (): Promise<void> => {
+  configure({ logLevel: 'ERROR' });
   const conn = createConnection({
     account: getEnvOrThrow('ACCOUNT'),
-    username: getEnvOrThrow('ADMIN_USERNAME'),
+    authenticator: 'PROGRAMMATIC_ACCESS_TOKEN',
+    token: getEnvOrThrow('PAT'),
     role: 'ACCOUNTADMIN',
-    password: getEnvOrThrow('ADMIN_PASSWORD'),
   });
 
   await connect(conn);
-  const statements: string[] = [
-    createUser(getEnvOrThrow('IT_USERNAME'), getEnvOrThrow('IT_PASSWORD')),
-    createRole,
-    createWH,
-    createDb,
-    createSchema,
-    grantWH,
-    grantDb,
-    grantSchema,
-    grantTables,
-    grantRole,
-  ];
+  const statements: string[] = [createWH, createDb, createSchema];
   for (const sql of statements) {
     await execute(conn, sql);
   }

@@ -1,5 +1,5 @@
 import { OnlyNumber, OnlyString, SFType, Table } from './util-types';
-import { Expr } from './builders/from-builder';
+import { Expr } from './expr';
 import { ComparisonOp } from './builders/select-builder';
 
 const sum = <T>(
@@ -91,12 +91,7 @@ export const whereFns = <Fields extends Table>() => {
       expr1,
       op,
       expr2: expr2 as
-        | SFType
-        | Expr<SFType>
-        | string[]
-        | number[]
-        | boolean[]
-        | Date[],
+        SFType | Expr<SFType> | string[] | number[] | boolean[] | Date[],
     };
   }
 
