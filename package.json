@@ -36,13 +36,13 @@
   "scripts": {
     "lint": "oxlint",
     "test": "vitest run",
-    "tsc": "rm -rf dist && tsc",
+    "tsc": "rm -rf dist && tsc && tsc -p examples",
     "build": "rm -rf dist && tsc --project tsconfig.build.json",
     "tsx": "tsx",
     "bootstrap": "tsx test/bootstrap.ts",
     "prettier": "prettier",
     "prettier:format": "prettier --write .",
-    "prettier:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' '!src/demo.ts'"
+    "prettier:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' 'examples/**/*.ts'"
   },
   "dependencies": {
     "snowflake-sdk": "^3.5.0",

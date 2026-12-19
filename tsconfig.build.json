@@ -1,9 +1,12 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "rootDir": "./src" },
+  "compilerOptions": {
+    "rootDir": "./src"
+  },
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test-d.ts",
+    "examples",
     "test/**",
     "vitest.config.mts",
     "node_modules",

@@ -31,6 +31,8 @@ Supports the following SQL operations in Snowflake:
 
 ## Usage
 
+Runnable, type-checked versions of these snippets live in [`examples/`](./examples).
+
 ### DB configuration
 
 Instantiate a `Db` instance by passing a [Snowflake NodeJS SDK connection](https://docs.snowflake.com/en/user-guide/nodejs-driver-use.html#establishing-connections) and table definitions. Managing the lifecycle of the Snowflake connection (e.g. connecting & destroying) is not handled by snow-builder.

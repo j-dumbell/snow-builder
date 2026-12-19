@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "paths": { "snow-builder": ["../src/index.ts"] }
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["node_modules"]
+}
