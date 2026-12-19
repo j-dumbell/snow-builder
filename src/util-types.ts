@@ -1,13 +1,13 @@
-import { Aliased } from './builders/from-builder';
+import { Aliased } from './expr';
 import { FConfig, FConfigToTS } from './sf-types';
 
-/** 
+/**
  * Contains the full reference to a SF table, split into the component parts
  * of database, schema and table names.
  * */
 export type TRef = { db: string; schema: string; table: string };
 
-/** 
+/**
  * Represents a SF table's schema, with 1 entry per column.  Each key is a column name
  * and each value is the column's associated type and nullability.
  * */
@@ -25,13 +25,13 @@ export type TableFromConfig<T extends TSchema> = {
 };
 
 export type SetNullableKeysToOptional<T> = {
-  [K in keyof T as T[K] extends string | number | boolean | Date
-    ? K
-    : never]: T[K];
+  [
+    K in keyof T as T[K] extends string | number | boolean | Date ? K : never
+  ]: T[K];
 } & {
-  [K in keyof T as T[K] extends string | number | boolean | Date
-    ? never
-    : K]?: T[K];
+  [
+    K in keyof T as T[K] extends string | number | boolean | Date ? never : K
+  ]?: T[K];
 };
 
 /** Returns the accepted object type for inserting records */
@@ -64,30 +64,25 @@ export type PrefixKeys<T, S extends string> = {
 };
 
 export type Selectable<T> =
-  | StringKeys<T>
-  | Aliased<SFType, ValidFirstCharAlias>;
+  StringKeys<T> | Aliased<SFType, ValidFirstCharAlias>;
 
-export type InferColumnType<
-  Fields,
-  T extends Selectable<Fields>,
-> = T extends StringKeys<Fields>
-  ? Fields[T]
-  : T extends Aliased<infer R, ValidFirstCharAlias>
-  ? R
-  : never;
+export type InferColumnType<Fields, T extends Selectable<Fields>> =
+  T extends StringKeys<Fields>
+    ? Fields[T]
+    : T extends Aliased<infer R, ValidFirstCharAlias>
+      ? R
+      : never;
 
 export type StripPrefix<T extends string> = T extends `${string}.${infer R}`
   ? R
   : T;
 
-export type InferColumnName<
-  Fields,
-  T extends Selectable<Fields>,
-> = T extends StringKeys<Fields>
-  ? Uppercase<StripPrefix<T>>
-  : T extends Aliased<SFType, infer R>
-  ? Uppercase<R>
-  : never;
+export type InferColumnName<Fields, T extends Selectable<Fields>> =
+  T extends StringKeys<Fields>
+    ? Uppercase<StripPrefix<T>>
+    : T extends Aliased<SFType, infer R>
+      ? Uppercase<R>
+      : never;
 
 export type SelectableToObject<
   Fields extends Table,

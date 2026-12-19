@@ -13,17 +13,10 @@ import {
 import { SFType, Table } from '../util-types';
 import { Executable } from './executable';
 import { OrderByBuilder } from './order-by-builder';
-import { Ordered } from './from-builder';
+import { Ordered } from '../expr';
 
 export type ComparisonOp =
-  | '='
-  | '!='
-  | '>='
-  | '>'
-  | '<'
-  | '=<'
-  | 'in'
-  | 'not in';
+  '=' | '!=' | '>=' | '>' | '<' | '=<' | 'in' | 'not in';
 
 export class SelectBuilder<
   Fields extends Table,

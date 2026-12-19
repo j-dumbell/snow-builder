@@ -5,7 +5,6 @@ import {
   PrefixKeys,
   Selectable,
   SelectableToObject,
-  SFType,
   Table,
   TableFromConfig,
   ValidFirstCharAlias,
@@ -23,10 +22,8 @@ export type RightTable<
   ? TableFromConfig<DB[T]['tSchema']>
   : InferRType<T>;
 
-
 /** A query that includes a FROM clause */
 export class FromBuilder<DB extends DBConfig, Fields extends Table> {
-
   /** Should not be instantiated directly.  Use db.selectFrom instead. */
   constructor(
     public sf: Connection,
@@ -138,35 +135,4 @@ export class FromBuilder<DB extends DBConfig, Fields extends Table> {
       },
     );
   }
-}
-
-export class Expr<RType extends SFType> {
-  _type?: RType;
-  constructor(public sql: string) {}
-
-  as<AName extends ValidFirstCharAlias>(
-    alias: IsValidAlias<AName, AName, never>,
-  ): Aliased<RType, AName> {
-    return new Aliased<RType, AName>(this.sql, alias);
-  }
-
-  asc(): Ordered {
-    return new Ordered(this.sql, 'asc');
-  }
-
-  desc(): Ordered {
-    return new Ordered(this.sql, 'desc');
-  }
-}
-
-export class Aliased<RType extends SFType, AName extends ValidFirstCharAlias> {
-  _type?: RType;
-  constructor(
-    public sql: string,
-    public alias: IsValidAlias<AName, AName, never>,
-  ) {}
-}
-
-export class Ordered {
-  constructor(public sql: string, public order: 'asc' | 'desc') {}
 }

@@ -1,7 +1,7 @@
 import { bootstrap } from './seed';
-import * as dotenv from 'dotenv';
+import { loadEnv } from './env';
 
-dotenv.config();
+loadEnv();
 
 bootstrap()
   .then(() => console.info('successfully bootstrapped Snowflake'))

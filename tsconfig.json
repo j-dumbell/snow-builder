@@ -8,5 +8,6 @@
     "strict": true,
     "skipLibCheck": true,
     "declaration": true
-  }
+  },
+  "exclude": ["examples", "dist", "node_modules"]
 }

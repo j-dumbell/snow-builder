@@ -1,5 +1,5 @@
 import { Executable } from './builders/executable';
-import { Aliased, Ordered } from './builders/from-builder';
+import { Aliased, Ordered } from './expr';
 import { Condition } from './sf-functions';
 import { SFType, Table, ValidFirstCharAlias } from './util-types';
 

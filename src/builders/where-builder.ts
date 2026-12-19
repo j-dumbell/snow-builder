@@ -5,7 +5,7 @@ import { Connection } from 'snowflake-sdk';
 import { Executable } from './executable';
 import { OrderByBuilder } from './order-by-builder';
 import { orderByFns, OrderByFns } from '../sf-functions';
-import { Ordered } from './from-builder';
+import { Ordered } from '../expr';
 import { Table } from '../util-types';
 
 export class WhereBuilder<

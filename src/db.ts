@@ -21,7 +21,10 @@ type Insertable<DB extends DBConfig, TName extends keyof DB> =
   | Executable<UpperCaseObjKey<TInsert<DB[TName]['tSchema']>>>;
 
 export class Db<DB extends DBConfig> {
-  constructor(public sf: Connection, private dbConfig: DB) {}
+  constructor(
+    public sf: Connection,
+    private dbConfig: DB,
+  ) {}
 
   selectFrom<
     TName extends (keyof DB & string) | Executable<Table>,
@@ -49,7 +52,7 @@ export class Db<DB extends DBConfig> {
 
   /** INSERT INTO the provided table.  Can insert an array of records,
    * or the result of a SELECT query via db.selectFrom.
-  */
+   */
   async insertInto<TName extends keyof DB & string>(
     table: TName,
     recordsOrSelect: Insertable<DB, TName>,

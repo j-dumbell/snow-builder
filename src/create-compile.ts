@@ -16,7 +16,7 @@ const sTypeToDDL = (fConfig: FConfig): string => {
       { _tag: 'time' },
       (x) => `TIME${x.precision ? `(${x.precision})` : ''}`,
     )
-    .with({ _tag: 'boolean' }, { _tag: 'date' }, (x) => `${x._tag}`)
+    .with({ _tag: 'boolean' }, { _tag: 'date' }, (x) => x._tag.toUpperCase())
     .exhaustive();
   const nullSql = fConfig.nullable ? '' : ' NOT NULL';
 

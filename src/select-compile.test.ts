@@ -1,6 +1,7 @@
+import { describe, expect, test } from 'vitest';
 import { QueryConfig } from './query-config';
 import { selectCompile, sqlFormat } from './select-compile';
-import { Aliased, Ordered } from './builders/from-builder';
+import { Aliased, Ordered } from './expr';
 import { SFType, ValidFirstCharAlias } from './util-types';
 
 type TestConfig = {
