@@ -29,4 +29,42 @@ describe('createCompile', () => {
     `;
     expect(actual).toEqual(sqlFormat(expected));
   });
+
+  it('should keep a TIME precision of 0', () => {
+    const tConfig: TConfig = {
+      tRef: { db: 'foo', schema: 'bar', table: 'blah' },
+      tSchema: {
+        time_default: { _tag: 'time', nullable: true },
+        time_zero: { _tag: 'time', precision: 0, nullable: true },
+        time_three: { _tag: 'time', precision: 3, nullable: true },
+      },
+    };
+    const actual = createCompile(tConfig, false);
+    const expected = `
+        CREATE TABLE foo.bar.blah (
+            time_default TIME,
+            time_zero TIME(0),
+            time_three TIME(3)
+        );
+    `;
+    expect(actual).toEqual(sqlFormat(expected));
+  });
+
+  it('should emit a VARCHAR length whenever one is given', () => {
+    const tConfig: TConfig = {
+      tRef: { db: 'foo', schema: 'bar', table: 'blah' },
+      tSchema: {
+        varchar_default: { _tag: 'varchar', nullable: true },
+        varchar_zero: { _tag: 'varchar', length: 0, nullable: true },
+      },
+    };
+    const actual = createCompile(tConfig, false);
+    const expected = `
+        CREATE TABLE foo.bar.blah (
+            varchar_default VARCHAR,
+            varchar_zero VARCHAR(0)
+        );
+    `;
+    expect(actual).toEqual(sqlFormat(expected));
+  });
 });
