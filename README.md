@@ -43,6 +43,7 @@ import {
   sNumber,
   sVarchar,
   sBoolean,
+  sDate,
   DBConfig,
   Db,
 } from 'snow-builder';
@@ -80,11 +81,11 @@ const db = new Db(conn, dbConfig);
 ```typescript
 const result = await db
   .selectFrom('users', 'u')
-  .innerJoin('users', 'u', 'o.user_id', 'u.user_id')
+  .innerJoin('orders', 'o', 'u.user_id', 'o.user_id')
   .select((f) => ['u.user_id', f.sum('o.total').as('user_total')])
   .where('u.is_verified', '=', true)
   .groupBy('u.user_id')
-  .orderBy('u.first_name')
+  .orderBy((f) => [f.s('u.user_id').asc()])
   .limit(10)
   .findMany();
 ```
@@ -117,12 +118,14 @@ const result = await db.insertInto('users', newUsers);
 The select query's return type must resolve to the same type as the table's corresponding object type (after calling `TInsert`). Nullable fields in the table may be omitted from the select query.
 
 ```typescript
+import { Expr } from 'snow-builder';
+
 const query = db
   .selectFrom('orders', 'o')
   .select((f) => [
     'o.user_id',
-    s<string>(`'new_email@gmail.com'`).as('email'),
-    s<boolean>('true').as('is_verified'),
+    new Expr<string>(`'new_email@gmail.com'`).as('email'),
+    new Expr<boolean>('true').as('is_verified'),
   ])
   .where('o.user_id', '=', 1)
   .limit(1);

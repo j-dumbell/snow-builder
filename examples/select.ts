@@ -17,6 +17,7 @@ export const run = async () => {
     .select((f) => ['u.user_id', f.sum('o.total').as('user_total')])
     .where('u.is_verified', '=', true)
     .groupBy('u.user_id')
+    .orderBy((f) => [f.s('u.user_id').asc()])
     .limit(10)
     .findMany();
 

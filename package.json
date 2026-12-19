@@ -4,7 +4,7 @@
   "types": "dist/index.d.ts",
   "description": "Type-safe query builder library for Snowflake, with smart return type inference",
   "license": "MIT",
-  "version": "0.0.8",
+  "version": "0.1.0",
   "homepage": "https://github.com/j-dumbell/snow-builder#readme",
   "bugs": "https://github.com/j-dumbell/snow-builder/issues",
   "keywords": [
@@ -38,6 +38,7 @@
     "test": "vitest run",
     "tsc": "rm -rf dist && tsc && tsc -p examples",
     "build": "rm -rf dist && tsc --project tsconfig.build.json",
+    "prepublishOnly": "yarn build",
     "tsx": "tsx",
     "bootstrap": "tsx test/bootstrap.ts",
     "prettier": "prettier",
