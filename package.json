@@ -21,20 +21,20 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
-    "@eslint/js": "^10",
     "@types/node": "^26",
-    "eslint": "^10",
-    "eslint-config-prettier": "^10",
+    "oxlint": "^1.98.0",
     "prettier": "^3",
     "tsx": "^4.23.16",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "oxlint",
     "test": "vitest run",
     "tsc": "rm -rf dist && tsc",
     "build": "rm -rf dist && tsc --project tsconfig.build.json",
@@ -42,8 +42,7 @@
     "bootstrap": "tsx test/bootstrap.ts",
     "prettier": "prettier",
     "prettier:format": "prettier --write .",
-    "prettier:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' '!src/demo.ts'",
-    "eslint": "eslint src test"
+    "prettier:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' '!src/demo.ts'"
   },
   "dependencies": {
     "snowflake-sdk": "^3.5.0",

@@ -11,6 +11,9 @@ Type-safe NodeJS query builder library for <a href="https://www.snowflake.com/en
     <a href="https://github.com/j-dumbell/snow-builder/blob/main/LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-yellow.svg" />
     </a>
+    <a href="https://nodejs.org/en/about/previous-releases">
+      <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fj-dumbell%2Fsnow-builder%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&logo=node.js&logoColor=white" />
+    </a>
     <a href="https://badge.fury.io/js/snow-builder">
         <img src="https://badge.fury.io/js/snow-builder.svg">
     </a>
