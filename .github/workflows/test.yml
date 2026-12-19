@@ -26,6 +26,8 @@ jobs:
           restore-keys: |
             v1-node-${{ hashFiles('**/yarn.lock') }}
             v1-node-
+      - name: install yarn
+        run: npm install --global yarn@1
       - name: 'install dependencies'
         run: yarn install --frozen-lockfile --non-interactive
       - name: lint
