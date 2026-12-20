@@ -1,6 +1,8 @@
 import {
+  sBinary,
   sBoolean,
   sDate,
+  sFloat,
   sNumber,
   sTimestamp,
   sVarchar,
@@ -50,11 +52,22 @@ export const currencies = {
   },
 } satisfies TConfig;
 
+export const readings = {
+  tRef: { db: dbName, schema: schemaName, table: 'readings' },
+  tSchema: {
+    reading_id: sNumber(38, 0).notNull(),
+    value: sFloat(),
+    checksum: sBinary(4).notNull(),
+    payload: sBinary(),
+  },
+} satisfies TConfig;
+
 export const dbConfig = {
   users,
   orders,
   order_items,
   currencies,
+  readings,
 } satisfies DBConfig;
 
 export const usersRecords: TableFromConfig<typeof users.tSchema>[] = [

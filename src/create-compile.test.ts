@@ -10,6 +10,7 @@ describe('createCompile', () => {
       tSchema: {
         string_col: { _tag: 'varchar', length: 10, nullable: true },
         col_num: { _tag: 'number', precision: 15, scale: 10, nullable: false },
+        floaty: { _tag: 'float', nullable: true },
         booly: { _tag: 'boolean', nullable: true },
         date_col: { _tag: 'date', nullable: false },
         datetime_col: { _tag: 'timestamp', tz: 'LTZ', nullable: true },
@@ -21,6 +22,7 @@ describe('createCompile', () => {
         CREATE OR REPLACE TABLE foo.bar.blah (
             string_col VARCHAR(10),
             col_num NUMBER(15,10) NOT NULL,
+            floaty FLOAT,
             booly BOOLEAN,
             date_col DATE NOT NULL,
             datetime_col TIMESTAMP_LTZ,
@@ -66,5 +68,35 @@ describe('createCompile', () => {
         );
     `;
     expect(actual).toEqual(sqlFormat(expected));
+  });
+
+  it('should emit BINARY with and without a length', () => {
+    const tConfig: TConfig = {
+      tRef: { db: 'foo', schema: 'bar', table: 'blah' },
+      tSchema: {
+        bin_default: { _tag: 'binary', nullable: true },
+        bin_sized: { _tag: 'binary', length: 16, nullable: false },
+      },
+    };
+    const actual = createCompile(tConfig, false);
+    const expected = `
+        CREATE TABLE foo.bar.blah (
+            bin_default BINARY,
+            bin_sized BINARY(16) NOT NULL
+        );
+    `;
+    expect(actual).toEqual(sqlFormat(expected));
+  });
+
+  it('should reject a hand-written NUMBER config Snowflake would refuse', () => {
+    const tConfig = {
+      tRef: { db: 'foo', schema: 'bar', table: 'blah' },
+      tSchema: {
+        col_num: { _tag: 'number', precision: 5, scale: 10, nullable: true },
+      },
+    } as TConfig;
+    expect(() => createCompile(tConfig, false)).toThrow(
+      /NUMBER scale must be an integer from 0 to the precision \(5\)/,
+    );
   });
 });

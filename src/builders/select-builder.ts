@@ -46,7 +46,8 @@ export class SelectBuilder<
       where = {
         expr1: arg1,
         op: arg2,
-        expr2: arg3 as SFType | string[] | number[] | Date[] | boolean[],
+        expr2: arg3 as
+          SFType | string[] | number[] | Date[] | boolean[] | Buffer[],
       };
     } else {
       where = arg1;

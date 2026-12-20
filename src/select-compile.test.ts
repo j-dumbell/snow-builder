@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { QueryConfig } from './query-config';
-import { selectCompile, sqlFormat } from './select-compile';
+import { selectCompile, sfTypeToSql, sqlFormat } from './select-compile';
 import { Aliased, Ordered } from './expr';
 import { SFType, ValidFirstCharAlias } from './util-types';
 
@@ -79,11 +79,64 @@ const testConfigs: TestConfig[] = [
       GROUP BY m._id
     `,
   },
+
+  {
+    name: 'where in, non-finite float values',
+    queryConfig: {
+      from: 'readings',
+      fromAlias: 'r',
+      select: ['r.id'],
+      where: { expr1: 'r.value', op: 'in', expr2: [NaN, Infinity, -Infinity] },
+    },
+    expected: `
+      SELECT r.id
+      FROM readings r
+      WHERE r.value in (CAST('NaN' AS FLOAT), CAST('inf' AS FLOAT), CAST('-inf' AS FLOAT))
+    `,
+  },
+
+  {
+    name: 'where in, binary values',
+    queryConfig: {
+      from: 'files',
+      fromAlias: 'f',
+      select: ['f.id'],
+      where: {
+        expr1: 'f.checksum',
+        op: 'in',
+        expr2: [Buffer.from([0xab, 0x01]), Buffer.from('Hi')],
+      },
+    },
+    expected: `
+      SELECT f.id
+      FROM files f
+      WHERE f.checksum in (TO_BINARY('ab01', 'HEX'), TO_BINARY('4869', 'HEX'))
+    `,
+  },
 ];
 
 describe('selectCompile', () => {
   test.each(testConfigs)('$name', ({ queryConfig, expected }) => {
     const actual = selectCompile(queryConfig);
     expect(actual).toEqual(sqlFormat(expected));
+  });
+});
+
+describe('sfTypeToSql', () => {
+  test.each([
+    [1.5, '1.5'],
+    [-1.5e-7, '-1.5e-7'],
+    [1e21, '1e+21'],
+    [NaN, `CAST('NaN' AS FLOAT)`],
+    [Infinity, `CAST('inf' AS FLOAT)`],
+    [-Infinity, `CAST('-inf' AS FLOAT)`],
+    [Buffer.from('Hello'), `TO_BINARY('48656c6c6f', 'HEX')`],
+    [Buffer.alloc(0), `TO_BINARY('', 'HEX')`],
+    [
+      Buffer.from("'); DROP TABLE x; --"),
+      `TO_BINARY('27293b2044524f50205441424c4520783b202d2d', 'HEX')`,
+    ],
+  ])('renders %s as %s', (value, expected) => {
+    expect(sfTypeToSql(value)).toEqual(expected);
   });
 });
