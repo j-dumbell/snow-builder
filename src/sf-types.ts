@@ -32,6 +32,20 @@ type ZeroToThirtyEight =
   | 37
   | 38;
 
+/** NUMBER precision: Snowflake allows 1 to 38 digits */
+type Precision = Exclude<ZeroToThirtyEight, 0>;
+
+/** NUMBER scale: 0 to 38 digits, and never more than the precision */
+type Scale = ZeroToThirtyEight;
+
+/** The union 0 | 1 | ... | N */
+type UpTo<N extends number, Acc extends number[] = []> = Acc['length'] extends N
+  ? Acc[number] | N
+  : UpTo<N, [...Acc, Acc['length']]>;
+
+/** The scales allowed for a precision; distributes over a union of precisions */
+type ScaleFor<P extends Precision> = P extends unknown ? UpTo<P> : never;
+
 type TZ = 'LTZ' | 'NTZ' | 'TZ';
 
 type SFVarchar<T extends string = string, Nullable extends boolean = true> = {
@@ -44,8 +58,22 @@ type SFVarchar<T extends string = string, Nullable extends boolean = true> = {
 type SFNumber<T extends number = number, Nullable extends boolean = true> = {
   _tag: 'number';
   _type?: T;
-  precision: ZeroToThirtyEight;
-  scale: ZeroToThirtyEight;
+  precision: Precision;
+  scale: Scale;
+  nullable: Nullable;
+};
+
+type SFFloat<T extends number = number, Nullable extends boolean = true> = {
+  _tag: 'float';
+  _type?: T;
+  nullable: Nullable;
+};
+
+type SFBinary<Nullable extends boolean = true> = {
+  _tag: 'binary';
+  _type?: Buffer;
+  /** Maximum length in bytes; Snowflake's default and maximum is 8 MB */
+  length?: number;
   nullable: Nullable;
 };
 
@@ -78,6 +106,8 @@ type SFTime<Nullable extends boolean = true> = {
 export type FConfig =
   | SFVarchar<string, boolean>
   | SFNumber<number, boolean>
+  | SFFloat<number, boolean>
+  | SFBinary<boolean>
   | SFBoolean<boolean, boolean>
   | SFDate<boolean>
   | SFTimestamp<boolean>
@@ -100,18 +130,71 @@ export const sVarchar = <T extends string = string>(
   }),
 });
 
-export const sNumber = <T extends number = number>(
-  precision: ZeroToThirtyEight,
-  scale: ZeroToThirtyEight,
-): SFNumber<T, true> & { notNull: () => SFNumber<T, false> } => ({
-  _tag: 'number',
-  precision,
-  scale,
-  nullable: true,
-  notNull: () => ({
+/**
+ * Throws if a NUMBER's precision or scale is one Snowflake would reject.
+ * The types catch literal mistakes; this catches the rest (casts, plain JS
+ * callers and hand-written column configs).
+ */
+export const assertValidNumberArgs = (
+  precision: number,
+  scale: number,
+): void => {
+  if (!Number.isInteger(precision) || precision < 1 || precision > 38) {
+    throw new RangeError(
+      `NUMBER precision must be an integer from 1 to 38, got ${precision}`,
+    );
+  }
+  if (!Number.isInteger(scale) || scale < 0 || scale > precision) {
+    throw new RangeError(
+      `NUMBER scale must be an integer from 0 to the precision (${precision}), got ${scale}`,
+    );
+  }
+};
+
+export const sNumber = <
+  T extends number = number,
+  P extends Precision = Precision,
+>(
+  precision: P,
+  scale: ScaleFor<P>,
+): SFNumber<T, true> & { notNull: () => SFNumber<T, false> } => {
+  assertValidNumberArgs(precision, scale);
+  return {
     _tag: 'number',
     precision,
     scale,
+    nullable: true,
+    notNull: () => ({
+      _tag: 'number',
+      precision,
+      scale,
+      nullable: false,
+    }),
+  };
+};
+
+/** FLOAT: a 64-bit double, the same representation as a JS number */
+export const sFloat = <T extends number = number>(): SFFloat<T, true> & {
+  notNull: () => SFFloat<T, false>;
+} => ({
+  _tag: 'float',
+  nullable: true,
+  notNull: () => ({
+    _tag: 'float',
+    nullable: false,
+  }),
+});
+
+/** BINARY: returned by the driver as a Node Buffer */
+export const sBinary = (
+  length?: number,
+): SFBinary<true> & { notNull: () => SFBinary<false> } => ({
+  _tag: 'binary',
+  length,
+  nullable: true,
+  notNull: () => ({
+    _tag: 'binary',
+    length,
     nullable: false,
   }),
 });

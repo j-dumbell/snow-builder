@@ -26,11 +26,15 @@ export type TableFromConfig<T extends TSchema> = {
 
 export type SetNullableKeysToOptional<T> = {
   [
-    K in keyof T as T[K] extends string | number | boolean | Date ? K : never
+    K in keyof T as T[K] extends string | number | boolean | Date | Buffer
+      ? K
+      : never
   ]: T[K];
 } & {
   [
-    K in keyof T as T[K] extends string | number | boolean | Date ? never : K
+    K in keyof T as T[K] extends string | number | boolean | Date | Buffer
+      ? never
+      : K
   ]?: T[K];
 };
 
@@ -39,7 +43,8 @@ export type TInsert<T extends TSchema> = SetNullableKeysToOptional<
   TableFromConfig<T>
 >;
 
-export type SFType = string | number | boolean | Date | null | undefined;
+export type SFType =
+  string | number | boolean | Date | Buffer | null | undefined;
 
 export type Table = Record<string, SFType>;
 

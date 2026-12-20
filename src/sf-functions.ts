@@ -56,7 +56,8 @@ export const s = <FType extends SFType>(sql: string): Expr<FType> =>
 export type Condition = {
   expr1: string | Expr<SFType>;
   op: ComparisonOp;
-  expr2: SFType | string[] | number[] | Date[] | boolean[] | Expr<SFType>;
+  expr2:
+    SFType | string[] | number[] | Date[] | boolean[] | Buffer[] | Expr<SFType>;
 };
 
 export const selectFns = <Fields extends Table>() => ({
@@ -91,7 +92,13 @@ export const whereFns = <Fields extends Table>() => {
       expr1,
       op,
       expr2: expr2 as
-        SFType | Expr<SFType> | string[] | number[] | boolean[] | Date[],
+        | SFType
+        | Expr<SFType>
+        | string[]
+        | number[]
+        | boolean[]
+        | Date[]
+        | Buffer[],
     };
   }
 

@@ -8,7 +8,7 @@ import {
   vi,
 } from 'vitest';
 import { configure, Connection, createConnection } from 'snowflake-sdk';
-import { currencies, dbConfig } from '../test/fixtures';
+import { currencies, dbConfig, readings } from '../test/fixtures';
 import { Db } from './db';
 import { seed } from '../test/seed';
 import { getEnvOrThrow } from './utils';
@@ -244,6 +244,129 @@ describe('SF IT', () => {
 
         await db.insertInto('currencies', select);
       });
+    });
+  });
+
+  describe('float and binary', () => {
+    type Reading = TInsert<typeof readings.tSchema>;
+    const records: Reading[] = [
+      {
+        reading_id: 1,
+        value: 1.5e-7,
+        checksum: Buffer.from('deadbeef', 'hex'),
+        payload: Buffer.from('Hello'),
+      },
+      {
+        reading_id: 2,
+        value: NaN,
+        checksum: Buffer.from('00000001', 'hex'),
+        payload: Buffer.alloc(0),
+      },
+      {
+        reading_id: 3,
+        value: Infinity,
+        checksum: Buffer.from('ffffffff', 'hex'),
+      },
+      {
+        reading_id: 4,
+        value: -Infinity,
+        checksum: Buffer.from('0a0b0c0d', 'hex'),
+      },
+    ];
+
+    beforeAll(async () => {
+      await db.insertInto('readings', records);
+    });
+
+    afterAll(async () => {
+      await execute(conn, 'TRUNCATE TABLE readings');
+    });
+
+    it('creates the columns with the right types', async () => {
+      // information_schema doesn't report BINARY lengths; DESCRIBE TABLE does
+      const rows = await execute<Record<string, unknown>>(
+        conn,
+        `DESCRIBE TABLE ${dbName}.${schemaName}.readings`,
+      );
+      expect(
+        rows?.map((r) => ({
+          name: r.name,
+          type: r.type,
+          nullable: r['null?'],
+        })),
+      ).toEqual([
+        { name: 'READING_ID', type: 'NUMBER(38,0)', nullable: 'N' },
+        { name: 'VALUE', type: 'FLOAT', nullable: 'Y' },
+        { name: 'CHECKSUM', type: 'BINARY(4)', nullable: 'N' },
+        { name: 'PAYLOAD', type: 'BINARY(8388608)', nullable: 'Y' },
+      ]);
+    });
+
+    it('round-trips finite floats, NaN and binary values', async () => {
+      const actual = await db
+        .selectFrom('readings', 'r')
+        .select(['r.reading_id', 'r.value', 'r.checksum', 'r.payload'])
+        .where('r.reading_id', 'in', [1, 2])
+        .orderBy((f) => [f.s('r.reading_id').asc()])
+        .findMany();
+
+      // The driver adds a toStringSf method to each Buffer it returns, so
+      // compare the bytes rather than the Buffer objects.
+      const hex = (b: Buffer | null) =>
+        b === null
+          ? null
+          : (expect(Buffer.isBuffer(b)).toBe(true), b.toString('hex'));
+      expect(
+        actual.map((r) => ({
+          ...r,
+          CHECKSUM: hex(r.CHECKSUM),
+          PAYLOAD: hex(r.PAYLOAD),
+        })),
+      ).toEqual([
+        {
+          READING_ID: 1,
+          VALUE: 1.5e-7,
+          CHECKSUM: 'deadbeef',
+          PAYLOAD: '48656c6c6f',
+        },
+        { READING_ID: 2, VALUE: NaN, CHECKSUM: '00000001', PAYLOAD: '' },
+      ]);
+    });
+
+    it('stores infinities (filtering on them, since the driver reads them back as NaN)', async () => {
+      const pos = await db
+        .selectFrom('readings', 'r')
+        .select(['r.reading_id'])
+        .where('r.value', '=', Infinity)
+        .findMany();
+      const neg = await db
+        .selectFrom('readings', 'r')
+        .select(['r.reading_id'])
+        .where('r.value', '=', -Infinity)
+        .findMany();
+
+      expect(pos).toEqual([{ READING_ID: 3 }]);
+      expect(neg).toEqual([{ READING_ID: 4 }]);
+    });
+
+    it('filters on binary values with = and in', async () => {
+      const eq = await db
+        .selectFrom('readings', 'r')
+        .select(['r.reading_id'])
+        .where('r.checksum', '=', Buffer.from('DEADBEEF', 'hex'))
+        .findMany();
+      const inList = await db
+        .selectFrom('readings', 'r')
+        .select(['r.reading_id'])
+        .where('r.checksum', 'in', [
+          Buffer.from('ffffffff', 'hex'),
+          Buffer.from('0a0b0c0d', 'hex'),
+        ])
+        .orderBy((f) => [f.s('r.reading_id').asc()])
+        .findMany();
+
+      expect(eq).toEqual([{ READING_ID: 1 }]);
+      expect(inList).toEqual([{ READING_ID: 3 }, { READING_ID: 4 }]);
     });
   });
 

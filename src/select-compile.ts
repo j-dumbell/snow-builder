@@ -7,10 +7,24 @@ import { Aliased, Expr } from './expr';
 export const sfTypeToSql = (sfType: SFType): string =>
   match(sfType)
     .with(P.string, (x) => `'${x}'`)
-    .with(P.number, (x) => String(x))
+    .with(P.number, (x) =>
+      // NaN and ±Infinity have no literal form; Snowflake parses them from strings
+      Number.isNaN(x)
+        ? `CAST('NaN' AS FLOAT)`
+        : x === Infinity
+          ? `CAST('inf' AS FLOAT)`
+          : x === -Infinity
+            ? `CAST('-inf' AS FLOAT)`
+            : String(x),
+    )
     .with(P.boolean, (x) => String(x))
     .with(P.nullish, () => 'null')
     .with(P.instanceOf(Date), (x) => `'${x.toISOString()}'`)
+    // Hex digits only, so the string literal can't be broken out of
+    .with(
+      P.instanceOf(Buffer),
+      (x) => `TO_BINARY('${x.toString('hex')}', 'HEX')`,
+    )
     .exhaustive();
 
 const toSql = (
@@ -20,12 +34,19 @@ const toSql = (
     | number[]
     | boolean[]
     | Date[]
+    | Buffer[]
     | Expr<SFType>
     | Aliased<SFType, ValidFirstCharAlias>,
 ): string =>
   match(s)
-    .with(P.string, P.number, P.boolean, P.instanceOf(Date), P.nullish, (x) =>
-      sfTypeToSql(x),
+    .with(
+      P.string,
+      P.number,
+      P.boolean,
+      P.instanceOf(Date),
+      P.instanceOf(Buffer),
+      P.nullish,
+      (x) => sfTypeToSql(x),
     )
     .with(P.array(P._), (x) => `(${x.map(sfTypeToSql).join(',')})`)
     .with(P.instanceOf(Expr), (x) => x.sql)

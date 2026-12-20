@@ -12,6 +12,8 @@ export { SelectFns, WhereFns, OrderByFns } from './sf-functions';
 export {
   sVarchar,
   sNumber,
+  sFloat,
+  sBinary,
   sBoolean,
   sDate,
   sTimestamp,
